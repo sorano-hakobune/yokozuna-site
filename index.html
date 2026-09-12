@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yokozuna（横綱）- だれでも直感的に使えるアニメーション作成ソフト</title>
+    <meta name="description" content="昔ながらの使いやすさをそのままに。軽快に動く無料のアニメーション作成ソフト「Yokozuna」。Windows、Mac、Linux対応。">
+    
+    <!-- Open Graph / SEO -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Yokozuna（横綱）- だれでも直感的に使えるアニメーション作成ソフト">
+    <meta property="og:description" content="コマ割りアニメも、自動でなめらかに動くアニメも。直感操作でサクサク作れる、現代のクリエイター向けアニメエディタ。">
+    <meta property="og:image" content="https://placehold.co/1200x630/0d0e12/e05a3c?text=Yokozuna+Animation+Editor">
+    <meta name="theme-color" content="#0d0e12">
+    
+    <!-- Favicon (注連縄ロゴ) -->
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="favicon.svg">
+    
+    <!-- Google Fonts & Tailwind CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        shuiro: {
+                            50: '#fff5f3',
+                            100: '#ffe8e4',
+                            500: '#e05a3c', // 主アクセント (朱色)
+                            600: '#c8472a',
+                            700: '#a6341c',
+                        },
+                        dohyo: {
+                            dark: '#0d0e12',
+                            panel: '#151821',
+                            card: '#1c202c',
+                            border: '#2b3142',
+                            subtle: '#3b435a',
+                            red: '#e05a3c',
+                            blue: '#3b82f6',
+                            white: '#f3f4f6',
+                            black: '#1f2937',
+                            gold: '#d97706'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'glow': '0 0 25px -5px rgba(224, 90, 60, 0.4)',
+                        'glow-subtle': '0 0 15px -3px rgba(224, 90, 60, 0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0d0e12;
+            color: #e2e8f0;
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            overflow-x: hidden;
+        }
+        
+        /* カスタムスクロールバー */
+        .custom-scrollbar::-webkit-scrollbar,
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track,
+        ::-webkit-scrollbar-track {
+            background: #0d0e12;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb,
+        ::-webkit-scrollbar-thumb {
+            background: #2b3142;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+        ::-webkit-scrollbar-thumb:hover {
+            background: #e05a3c;
+        }
+
+        /* アニメーション格子背景 */
+        .grid-bg {
+            background-size: 32px 32px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        }
+
+        /* タイムライン風の点線目盛り */
+        .timeline-ruler {
+            background-image: repeating-linear-gradient(
+                90deg,
+                #2b3142 0,
+                #2b3142 1px,
+                transparent 0,
+                transparent 10px
+            );
+        }
+
+        /* フォーカスリングの改善 */
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid #e05a3c;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-shuiro-500 selection:text-white">
+
+    <!-- ヘッダー / ナビゲーション -->
+    <header class="sticky top-0 z-50 backdrop-blur-md bg-dohyo-dark/90 border-b border-dohyo-border/60 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- ロゴ -->
+            <a href="#" class="flex items-center space-x-3 group" aria-label="Yokozuna ホーム">
+                <img src="favicon.svg" alt="Yokozuna" width="36" height="36" class="rounded-lg shadow-glow group-hover:scale-105 transition-transform duration-200">
+                <div class="flex flex-col">
+                    <span class="text-lg sm:text-xl font-black tracking-wider text-white flex items-center gap-1.5">
+                        Yokozuna <span class="text-[10px] sm:text-xs px-1.5 py-0.5 rounded bg-shuiro-500/20 text-shuiro-500 font-mono font-normal border border-shuiro-500/30">v0.1.0-beta.1</span>
+                    </span>
+                    <span class="text-[9px] sm:text-[10px] text-gray-400 tracking-widest uppercase">アニメーション作成スタジオ</span>
+                </div>
+            </a>
+
+            <!-- デスクトップ用ナビゲーションリンク -->
+            <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-gray-300" aria-label="メインナビゲーション">
+                <a href="#features" class="hover:text-shuiro-500 transition-colors">できること</a>
+                <a href="#demo" class="hover:text-shuiro-500 transition-colors">画面イメージ</a>
+                <a href="#tech" class="hover:text-shuiro-500 transition-colors">仕組み</a>
+                <a href="#roadmap" class="hover:text-shuiro-500 transition-colors">使ってみる</a>
+                <a href="#faq" class="hover:text-shuiro-500 transition-colors">よくある質問</a>
+            </nav>
+
+            <!-- アクションボタン & モバイルメニューボタン -->
+            <div class="flex items-center space-x-3">
+                <a href="https://github.com/YOUR_USERNAME/yokozuna" target="_blank" rel="noopener noreferrer" class="hidden sm:flex items-center space-x-2 text-xs font-semibold px-4 py-2 rounded-lg bg-dohyo-panel border border-dohyo-border text-gray-200 hover:border-shuiro-500/60 hover:text-white transition-all">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <a href="#roadmap" class="hidden sm:inline-flex text-xs font-semibold px-4 py-2 rounded-lg bg-shuiro-500 hover:bg-shuiro-600 text-white shadow-glow transition-all">
+                    ダウンロード
+                </a>
+                <!-- ハンバーガーボタン (モバイル用) -->
+                <button id="mobile-menu-btn" aria-label="メニューを開く" aria-expanded="false" aria-controls="mobile-menu" class="md:hidden p-2 text-gray-300 hover:text-white rounded-lg bg-dohyo-panel border border-dohyo-border focus:outline-none">
+                    <svg id="menu-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    <svg id="menu-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- モバイル専用ドロワーメニュー -->
+        <div id="mobile-menu" class="hidden md:hidden bg-dohyo-panel/95 backdrop-blur-md border-b border-dohyo-border px-4 pt-3 pb-5 space-y-3" role="navigation" aria-label="モバイルメニュー">
+            <a href="#features" class="block text-sm font-medium text-gray-200 hover:text-shuiro-500 py-2 border-b border-dohyo-border/40">できること</a>
+            <a href="#demo" class="block text-sm font-medium text-gray-200 hover:text-shuiro-500 py-2 border-b border-dohyo-border/40">画面イメージ</a>
+            <a href="#tech" class="block text-sm font-medium text-gray-200 hover:text-shuiro-500 py-2 border-b border-dohyo-border/40">仕組み</a>
+            <a href="#roadmap" class="block text-sm font-medium text-gray-200 hover:text-shuiro-500 py-2 border-b border-dohyo-border/40">使ってみる</a>
+            <a href="#faq" class="block text-sm font-medium text-gray-200 hover:text-shuiro-500 py-2">よくある質問</a>
+            <div class="pt-2 flex items-center space-x-3">
+                <a href="https://github.com/YOUR_USERNAME/yokozuna" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-2 text-xs font-semibold py-2.5 rounded-lg bg-dohyo-card border border-dohyo-border text-gray-200">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <a href="#roadmap" class="flex-1 text-center text-xs font-semibold py-2.5 rounded-lg bg-shuiro-500 text-white">
+                    ダウンロード
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow">
+        <!-- Hero Section -->
+        <section class="relative pt-12 pb-16 sm:pt-20 sm:pb-28 md:pt-24 md:pb-32 overflow-hidden grid-bg border-b border-dohyo-border/50">
+            <!-- 背景グラデーション装飾 -->
+            <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] sm:w-[600px] h-[200px] sm:h-[350px] bg-shuiro-500/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+            <div class="absolute top-1/3 right-4 sm:right-10 w-48 sm:w-72 h-48 sm:h-72 bg-dohyo-blue/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="text-center max-w-3xl mx-auto mb-8 sm:mb-12">
+                    <!-- バッジ -->
+                    <div class="inline-flex items-center gap-2 px-3 py-1 sm:py-1.5 rounded-full bg-dohyo-panel border border-dohyo-border text-[11px] sm:text-xs text-gray-300 mb-4 sm:mb-6 shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-shuiro-500 animate-pulse" aria-hidden="true"></span>
+                        <span>誰でも無料で使える・デスクトップ用アニメ作成ソフト</span>
+                    </div>
+
+                    <!-- メインキャッチコピー -->
+                    <h1 class="text-2xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-tight mb-4 sm:mb-6">
+                        直感的な操作で、<br class="hidden sm:block"/>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-shuiro-500 via-orange-400 to-amber-300">思い通りのアニメを動かそう。</span>
+                    </h1>
+                    <p class="text-[11px] sm:text-xs md:text-sm font-mono text-gray-400 mb-3 sm:mb-4 tracking-wider">
+                        誰でもかんたんに始められるタイムラインアニメーションソフト
+                    </p>
+
+                    <!-- サブコピー -->
+                    <p class="text-sm sm:text-base md:text-lg text-gray-300 leading-relaxed font-normal mb-5 sm:mb-6 px-2 sm:px-0">
+                        パラパラ漫画や懐かしのFlashアニメのように、直感的に描いて動かせる！<br class="hidden sm:block"/>
+                        日本語に対応した、軽やかで使いやすい無料のパソコンアプリです。
+                    </p>
+
+                    <!-- 3つの要点 -->
+                    <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] sm:text-xs text-gray-400 mb-6 sm:mb-8">
+                        <span class="flex items-center gap-1.5"><span class="text-shuiro-500 font-bold">✓</span> 無料でずっと使える</span>
+                        <span class="flex items-center gap-1.5"><span class="text-shuiro-500 font-bold">✓</span> わかりやすい日本語画面</span>
+                        <span class="flex items-center gap-1.5"><span class="text-shuiro-500 font-bold">✓</span> Mac / Windows / Linux 対応</span>
+                    </div>
+
+                    <!-- CTA ボタン -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                        <a href="https://github.com/YOUR_USERNAME/yokozuna" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-3.5 rounded-xl bg-shuiro-500 hover:bg-shuiro-600 text-white font-semibold text-sm shadow-glow transition-all transform hover:-translate-y-0.5">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                            <span>GitHubでダウンロード・詳細を見る</span>
+                        </a>
+                        <a href="#demo" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-3.5 rounded-xl bg-dohyo-panel border border-dohyo-border hover:border-shuiro-500/50 text-gray-200 font-semibold text-sm transition-all">
+                            <svg class="w-4 h-4 text-shuiro-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>実際の画面を見る</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 実スクリーンショット -->
+                <div id="demo" class="mt-4 sm:mt-8 max-w-6xl mx-auto">
+                    <div class="rounded-xl border border-dohyo-border shadow-2xl overflow-hidden bg-dohyo-panel">
+                        <img
+                            src="screenshot-editor.png"
+                            alt="Yokozuna 編集画面のスクリーンショット。時間軸（タイムライン）や絵を描くキャンバス、調整パネルが表示されています"
+                            class="w-full h-auto block"
+                            loading="eager"
+                            decoding="async"
+                        />
+                    </div>
+                    <p class="mt-3 text-center text-[11px] sm:text-xs text-gray-500 font-mono">Yokozuna 実際の操作画面</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section (主要特徴) -->
+        <section id="features" class="py-16 sm:py-20 md:py-28 bg-dohyo-dark border-b border-dohyo-border/50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
+                    <h2 class="text-xs uppercase tracking-widest text-shuiro-500 font-bold mb-2">Features</h2>
+                    <p class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+                        アニメ作りに必要な道具が、すべてここに。
+                    </p>
+                    <p class="text-gray-400 text-xs sm:text-sm mt-3">
+                        大切なコマを描くことから、動画ファイルへの保存まで。これ1つでかんたんに作業できます。
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <!-- Feature Card 1 -->
+                    <div class="p-5 sm:p-6 rounded-2xl bg-dohyo-panel border border-dohyo-border hover:border-shuiro-500/50 transition-all hover:shadow-glow-subtle group">
+                        <div class="w-12 h-12 rounded-xl bg-shuiro-500/10 border border-shuiro-500/20 flex items-center justify-center text-shuiro-500 mb-5 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-white mb-2">「重要コマ（キーフレーム）」で動かす</h3>
+                        <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                            動きの起点となるコマを作るだけでOK。絵の位置・回転・大きさ・色などをひとまとめに記憶してくれるので、ごちゃごちゃせず直感的に操作できます。
+                        </p>
+                    </div>
+
+                    <!-- Feature Card 2 -->
+                    <div class="p-5 sm:p-6 rounded-2xl bg-dohyo-panel border border-dohyo-border hover:border-shuiro-500/50 transition-all hover:shadow-glow-subtle group">
+                        <div class="w-12 h-12 rounded-xl bg-shuiro-500/10 border border-shuiro-500/20 flex items-center justify-center text-shuiro-500 mb-5 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-white mb-2">パーツ（シンボル）を作って再利用</h3>
+                        <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                            描いたキャラクターや背景を「部品」として保存。同じ部品を何度も配置でき、元の部品を修正すれば、使われているすべての場所が一括で変わります。
+                        </p>
+                    </div>
+
+                    <!-- Feature Card 3 -->
+                    <div class="p-5 sm:p-6 rounded-2xl bg-dohyo-panel border border-dohyo-border hover:border-shuiro-500/50 transition-all hover:shadow-glow-subtle group">
+                        <div class="w-12 h-12 rounded-xl bg-shuiro-500/10 border border-shuiro-500/20 flex items-center justify-center text-shuiro-500 mb-5 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-white mb-2">間の動き（トゥイーン）は自動でおまかせ</h3>
+                        <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                            コマとコマの間の「つなぎの動き」をパソコンが自動で作成。位置の移動や形の変化も、設定を変えた瞬間に画面で確認できます。
+                        </p>
+                    </div>
+
+                    <!-- Feature Card 4 -->
+                    <div class="p-5 sm:p-6 rounded-2xl bg-dohyo-panel border border-dohyo-border hover:border-shuiro-500/50 transition-all hover:shadow-glow-subtle group">
+                        <div class="w-12 h-12 rounded-xl bg-shuiro-500/10 border border-shuiro-500/20 flex items-center justify-center text-shuiro-500 mb-5 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18"/></svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-white mb-2">スピードの強弱（緩急）も自由自在</h3>
+                        <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                            「急に加速する」「ゆっくり止まる」など、30種類以上のプリセットから選ぶだけ。グラフを引っ張って好みの動きを作ることもできます。
+                        </p>
+                    </div>
+
+                    <!-- Feature Card 5 -->
+                    <div class="p-5 sm:p-6 rounded-2xl bg-dohyo-panel border border-dohyo-border hover:border-shuiro-500/50 transition-all hover:shadow-glow-subtle group">
+                        <div class="w-12 h-12 rounded-xl bg-shuiro-500/10 border border-shuiro-500/20 flex items-center justify-center text-shuiro-500 mb-5 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-white mb-2">描く・塗る・透かして確認する</h3>
+                        <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                            前後のコマを透かして見る機能（オニオンスキン）や、きれいな曲線の描画、塗りつぶしバケツなど、アニメ制作に欲しいお絵かきツールが充実。
+                        </p>
+                    </div>
+
+                    <!-- Feature Card 6 -->
+                    <div class="p-5 sm:p-6 rounded-2xl bg-dohyo-panel border border-dohyo-border hover:border-shuiro-500/50 transition-all hover:shadow-glow-subtle group">
+                        <div class="w-12 h-12 rounded-xl bg-shuiro-500/10 border border-shuiro-500/20 flex items-center justify-center text-shuiro-500 mb-5 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-white mb-2">音を合わせ、動画として保存</h3>
+                        <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                            BGMや効果音を取り込んで、動きとタイミングをぴったり合わせられます。完成したら動画（WebM）やパラパラ画像（PNG）で保存できます。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 追加仕様リスト -->
+                <div class="mt-8 sm:mt-12 p-4 sm:p-6 rounded-2xl bg-dohyo-panel/60 border border-dohyo-border flex flex-wrap items-center justify-around gap-3 sm:gap-4 text-xs font-medium text-gray-300">
+                    <div class="flex items-center gap-2"><span class="text-shuiro-500 font-bold">✓</span> 画面はわかりやすい日本語</div>
+                    <div class="flex items-center gap-2"><span class="text-shuiro-500 font-bold">✓</span> 保存しやすい独自フォーマット（.yoko）</div>
+                    <div class="flex items-center gap-2"><span class="text-shuiro-500 font-bold">✓</span> 重ね順の整理（フォルダ・マスク・ガイド）</div>
+                    <div class="flex items-center gap-2"><span class="text-shuiro-500 font-bold">✓</span> パソコンの動作を邪魔しない軽量設計</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tech Stack Section -->
+        <section id="tech" class="py-16 sm:py-20 bg-dohyo-dark border-b border-dohyo-border/50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-xl mx-auto mb-10 sm:mb-14">
+                    <h2 class="text-xs uppercase tracking-widest text-shuiro-500 font-bold mb-2">Technology</h2>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-white">「サクサク動く」を実現する技術</p>
+                    <p class="text-xs text-gray-400 mt-2">最新の技術（Tauri 2）を採用し、パソコンのメモリ消費を抑え、軽い使い心地を目指しました。</p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="p-4 sm:p-5 rounded-xl bg-dohyo-panel border border-dohyo-border flex flex-col items-center text-center">
+                        <div class="w-10 h-10 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold text-xl mb-3">
+                            ⚛
+                        </div>
+                        <h4 class="font-bold text-white text-sm">React 18</h4>
+                        <span class="text-[10px] sm:text-[11px] text-gray-400 mt-1">画面の崩れを防ぎ快適に操作</span>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-xl bg-dohyo-panel border border-dohyo-border flex flex-col items-center text-center">
+                        <div class="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold text-sm mb-3 font-mono">
+                            TS
+                        </div>
+                        <h4 class="font-bold text-white text-sm">TypeScript</h4>
+                        <span class="text-[10px] sm:text-[11px] text-gray-400 mt-1">エラーが起きにくい堅牢な設計</span>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-xl bg-dohyo-panel border border-dohyo-border flex flex-col items-center text-center">
+                        <div class="w-10 h-10 rounded-lg bg-orange-500/10 text-orange-400 flex items-center justify-center font-bold text-xl mb-3">
+                            🦀
+                        </div>
+                        <h4 class="font-bold text-white text-sm">Tauri 2</h4>
+                        <span class="text-[10px] sm:text-[11px] text-gray-400 mt-1">容量が小さく軽快に動く最新の仕組み</span>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-xl bg-dohyo-panel border border-dohyo-border flex flex-col items-center text-center">
+                        <div class="w-10 h-10 rounded-lg bg-shuiro-500/10 text-shuiro-500 flex items-center justify-center font-bold text-sm mb-3 font-mono">
+                            2D
+                        </div>
+                        <h4 class="font-bold text-white text-sm">Konva JS</h4>
+                        <span class="text-[10px] sm:text-[11px] text-gray-400 mt-1">イラストをスムーズに滑らか描画</span>
+                    </div>
+                </div>
+
+                <div class="mt-6 text-center text-xs text-gray-400 font-mono">
+                    動作対象: <span class="text-white">macOS / Windows / Linux のすべての主要パソコンに対応</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Getting Started / Current Status -->
+        <section id="roadmap" class="py-16 sm:py-20 bg-gradient-to-b from-dohyo-dark to-[#12141c]">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-8 sm:mb-10">
+                    <h2 class="text-xs uppercase tracking-widest text-shuiro-500 font-bold mb-2">Getting Started</h2>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-white">始め方と現在の開発状況</p>
+                </div>
+
+                <div class="p-6 sm:p-10 rounded-3xl bg-dohyo-panel border border-shuiro-500/30 relative overflow-hidden shadow-glow-subtle">
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-shuiro-500/10 rounded-full blur-2xl pointer-events-none" aria-hidden="true"></div>
+
+                    <div class="flex flex-col gap-8">
+                        <div>
+                            <div class="inline-flex items-center gap-2 text-xs font-semibold px-2.5 py-1 rounded bg-shuiro-500/20 text-shuiro-500 mb-3 border border-shuiro-500/30">
+                                <span>v0.1.0-beta.1 公開中</span>
+                            </div>
+                            <h3 class="text-xl sm:text-2xl font-bold text-white mb-2">みんなで育てるオープンソースとして開発中</h3>
+                            <p class="text-xs sm:text-sm text-gray-300 leading-relaxed max-w-2xl">
+                                お試し版（<strong class="text-white">v0.1.0-beta.1</strong>）を公開しています。GitHubの Releases ページからダウンロードしてすぐにお試しいただけます。利用料や会員登録は一切不要です（GPL-3.0ライセンス）。
+                            </p>
+                        </div>
+
+                        <!-- 試す手順 -->
+                        <div class="grid sm:grid-cols-3 gap-4 text-xs">
+                            <div class="p-4 rounded-xl bg-dohyo-card border border-dohyo-border">
+                                <div class="text-shuiro-500 font-bold mb-1">1. ダウンロードページを開く</div>
+                                <p class="text-gray-400 leading-relaxed">GitHub の Releases（リリース）ページにアクセスします。</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-dohyo-card border border-dohyo-border">
+                                <div class="text-shuiro-500 font-bold mb-1">2. ソフトを入手する</div>
+                                <p class="text-gray-400 leading-relaxed">お使いのOS（Windows/Mac等）に合うファイルをダウンロードします。</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-dohyo-card border border-dohyo-border">
+                                <div class="text-shuiro-500 font-bold mb-1">3. アプリを起動する</div>
+                                <p class="text-gray-400 leading-relaxed">ダウンロードしたファイルを開けば、すぐにアニメ制作を始められます！</p>
+                            </div>
+                        </div>
+
+                        <div class="grid sm:grid-cols-2 gap-4 text-xs text-gray-300">
+                            <div>
+                                <h4 class="font-bold text-white mb-1.5">今すぐ使える主な機能</h4>
+                                <ul class="space-y-1 list-disc list-inside text-gray-400">
+                                    <li>重要コマ作成 ＋ なめらかな自動補間</li>
+                                    <li>キャラクター等のパーツ化・使い回し</li>
+                                    <li>重ね順の整理・マスク・ガイド線</li>
+                                    <li>前後のコマを透かして見るオニオンスキン機能</li>
+                                    <li>音声を読み込んでタイミング調整 ＋ 動画保存</li>
+                                    <li>完全日本語対応の分かりやすい画面</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-white mb-1.5">今後アップデートしていく予定</h4>
+                                <ul class="space-y-1 list-disc list-inside text-gray-400">
+                                    <li>インストール作業のさらなる簡易化</li>
+                                    <li>便利なショートカットキーの充実</li>
+                                    <li>動画保存のスピードと安定性の向上</li>
+                                    <li>初心者向けのチュートリアルや説明書の充実</li>
+                                    <li>ユーザーのみなさまからの意見反映</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                            <a href="https://github.com/YOUR_USERNAME/yokozuna" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-shuiro-500 hover:bg-shuiro-600 text-white font-bold text-sm transition-all shadow-glow">
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                                <span>GitHub でダウンロードする</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section id="faq" class="py-16 sm:py-20 bg-dohyo-dark border-t border-dohyo-border/50">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-10 sm:mb-12">
+                    <h2 class="text-xs uppercase tracking-widest text-shuiro-500 font-bold mb-2">FAQ</h2>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-white">よくある質問</p>
+                    <p class="text-gray-400 text-xs sm:text-sm mt-2">使い始める前にお読みください</p>
+                </div>
+
+                <div class="space-y-3 text-sm">
+                    <details class="group rounded-xl bg-dohyo-panel border border-dohyo-border open:border-shuiro-500/40">
+                        <summary class="cursor-pointer list-none px-5 py-4 font-semibold text-white flex items-center justify-between gap-3">
+                            <span>今すぐダウンロードして使えますか？</span>
+                            <span class="text-shuiro-500 text-xs shrink-0 group-open:rotate-45 transition-transform">＋</span>
+                        </summary>
+                        <div class="px-5 pb-4 text-gray-400 text-xs sm:text-sm leading-relaxed border-t border-dohyo-border/60 pt-3">
+                            はい。<strong class="text-gray-300">v0.1.0-beta.1</strong>（ベータ版）を無料公開しています。GitHubの Releases ページからダウンロードしてお使いいただけます。
+                        </div>
+                    </details>
+
+                    <details class="group rounded-xl bg-dohyo-panel border border-dohyo-border open:border-shuiro-500/40">
+                        <summary class="cursor-pointer list-none px-5 py-4 font-semibold text-white flex items-center justify-between gap-3">
+                            <span>Adobe Animate や昔の Flash の代わりに使えますか？</span>
+                            <span class="text-shuiro-500 text-xs shrink-0 group-open:rotate-45 transition-transform">＋</span>
+                        </summary>
+                        <div class="px-5 pb-4 text-gray-400 text-xs sm:text-sm leading-relaxed border-t border-dohyo-border/60 pt-3">
+                            Flashなどの「描いた絵を直感的に動かす仕組み」をリスペクトして作っています。同じような感覚でアニメーションを作ることができます。
+                        </div>
+                    </details>
+
+                    <details class="group rounded-xl bg-dohyo-panel border border-dohyo-border open:border-shuiro-500/40">
+                        <summary class="cursor-pointer list-none px-5 py-4 font-semibold text-white flex items-center justify-between gap-3">
+                            <span>どんなパソコン（OS）で動きますか？</span>
+                            <span class="text-shuiro-500 text-xs shrink-0 group-open:rotate-45 transition-transform">＋</span>
+                        </summary>
+                        <div class="px-5 pb-4 text-gray-400 text-xs sm:text-sm leading-relaxed border-t border-dohyo-border/60 pt-3">
+                            Mac、Windows、Linux のどれでも動作します。詳しい動作環境はダウンロードページをご確認ください。
+                        </div>
+                    </details>
+
+                    <details class="group rounded-xl bg-dohyo-panel border border-dohyo-border open:border-shuiro-500/40">
+                        <summary class="cursor-pointer list-none px-5 py-4 font-semibold text-white flex items-center justify-between gap-3">
+                            <span>料金や会員登録は必要ですか？</span>
+                            <span class="text-shuiro-500 text-xs shrink-0 group-open:rotate-45 transition-transform">＋</span>
+                        </summary>
+                        <div class="px-5 pb-4 text-gray-400 text-xs sm:text-sm leading-relaxed border-t border-dohyo-border/60 pt-3">
+                            いいえ、完全に無料（オープンソース）のソフトです。会員登録や月額費用などは一切ありません。
+                        </div>
+                    </details>
+
+                    <details class="group rounded-xl bg-dohyo-panel border border-dohyo-border open:border-shuiro-500/40">
+                        <summary class="cursor-pointer list-none px-5 py-4 font-semibold text-white flex items-center justify-between gap-3">
+                            <span>日本語に対応していますか？</span>
+                            <span class="text-shuiro-500 text-xs shrink-0 group-open:rotate-45 transition-transform">＋</span>
+                        </summary>
+                        <div class="px-5 pb-4 text-gray-400 text-xs sm:text-sm leading-relaxed border-t border-dohyo-border/60 pt-3">
+                            はい。メニュー画面やボタンなど、ソフト全体が最初からわかりやすい日本語表記になっています。
+                        </div>
+                    </details>
+
+                    <details class="group rounded-xl bg-dohyo-panel border border-dohyo-border open:border-shuiro-500/40">
+                        <summary class="cursor-pointer list-none px-5 py-4 font-semibold text-white flex items-center justify-between gap-3">
+                            <span>不具合やお知らせ・要望はどこに伝えればよいですか？</span>
+                            <span class="text-shuiro-500 text-xs shrink-0 group-open:rotate-45 transition-transform">＋</span>
+                        </summary>
+                        <div class="px-5 pb-4 text-gray-400 text-xs sm:text-sm leading-relaxed border-t border-dohyo-border/60 pt-3">
+                            GitHubの Issues（お問い合わせ・ご要望）ページでお気軽にお寄せください。
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-dohyo-dark border-t border-dohyo-border py-8 sm:py-12 text-xs text-gray-400">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6">
+            <div class="flex items-center space-x-3">
+                <img src="favicon.svg" alt="" width="28" height="28" class="rounded">
+                <span class="text-gray-300 font-bold">Yokozuna Project</span>
+                <span class="text-gray-500">| 無料・オープンソース (GPL-3.0)</span>
+            </div>
+
+            <div class="flex items-center space-x-6 text-gray-400">
+                <a href="#features" class="hover:text-shuiro-500 transition-colors">できること</a>
+                <a href="#roadmap" class="hover:text-shuiro-500 transition-colors">使ってみる</a>
+                <a href="#faq" class="hover:text-shuiro-500 transition-colors">よくある質問</a>
+                <a href="https://github.com/YOUR_USERNAME/yokozuna" target="_blank" rel="noopener noreferrer" class="hover:text-shuiro-500 transition-colors">GitHub</a>
+            </div>
+
+            <div class="text-gray-500 text-center sm:text-right">
+                © 2026 Yokozuna Project. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript: モバイルメニュー -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const menuIconOpen = document.getElementById('menu-icon-open');
+            const menuIconClose = document.getElementById('menu-icon-close');
+
+            if (mobileMenuBtn && mobileMenu) {
+                mobileMenuBtn.addEventListener('click', () => {
+                    const isHidden = mobileMenu.classList.contains('hidden');
+                    if (isHidden) {
+                        mobileMenu.classList.remove('hidden');
+                        menuIconOpen.classList.add('hidden');
+                        menuIconClose.classList.remove('hidden');
+                        mobileMenuBtn.setAttribute('aria-expanded', 'true');
+                        mobileMenuBtn.setAttribute('aria-label', 'メニューを閉じる');
+                    } else {
+                        mobileMenu.classList.add('hidden');
+                        menuIconOpen.classList.remove('hidden');
+                        menuIconClose.classList.add('hidden');
+                        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                        mobileMenuBtn.setAttribute('aria-label', 'メニューを開く');
+                    }
+                });
+
+                mobileMenu.querySelectorAll('a').forEach(link => {
+                    link.addEventListener('click', () => {
+                        mobileMenu.classList.add('hidden');
+                        menuIconOpen.classList.remove('hidden');
+                        menuIconClose.classList.add('hidden');
+                        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                        mobileMenuBtn.setAttribute('aria-label', 'メニューを開く');
+                    });
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>
